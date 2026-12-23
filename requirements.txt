@@ -1,3 +1,6 @@
-   web3
-   rich
-   qrcode[pil]
+web3
+rich
+qrcode[pil]
+streamlit
+pytest
+pytest-mock
