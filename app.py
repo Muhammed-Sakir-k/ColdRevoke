@@ -63,8 +63,7 @@ def inject_css() -> None:
         @media(max-width:1023px){ .hero-grid{ grid-template-columns: 1fr; } }
         .hero-left .subtitle{ color:var(--body); font-size:1rem; line-height:1.5; margin:0 0 14px 0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
         .badges{ display:flex; gap:12px; margin-top:8px; flex-wrap:wrap; }
-        .badge{ display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px; border-radius:8px; background:var(--surface); border:1px solid var(--border); font-size:.85rem; color:var(--ink); font-weight:500; }
-        .badge .bi{ font-size:1rem; }
+        .badge{ display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 14px; border-radius:8px; background:var(--surface); border:1px solid var(--border); font-size:.85rem; color:var(--ink); font-weight:500; }
         .hero-panel{ padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
         .op-label{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 8px 0; }
         .op-number{ color:var(--ink); font-size:48px; font-weight:800; line-height:1; letter-spacing:-.05em; margin:0 0 10px 0; }
@@ -74,11 +73,10 @@ def inject_css() -> None:
 
         /* ---------- Scan card ---------- */
         .scan-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
-        .scan-icon{ width:44px; height:44px; border-radius:10px; background:var(--canvas); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
         .scan-title{ font-size:1.08rem; font-weight:800; color:var(--ink); letter-spacing:-.025em; margin:0; }
         .view-example{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.04em; color:var(--ink); text-decoration:none; font-weight:500; white-space:nowrap; margin-left:auto; }
         @media(max-width:767px){ .view-example{ white-space:normal; margin-left:0; margin-top:8px; } }
-        .scan-sub{ color:var(--body); font-size:.88rem; line-height:1.55; margin:0 0 0 0; }
+        .scan-sub{ color:var(--body); font-size:.88rem; line-height:1.55; margin:0; }
         .form-row{ display:flex; gap:12px; padding:20px 0; align-items:stretch; }
         @media(min-width:768px){
           .col-input{ flex:1 1 0; min-width:0; }
@@ -97,7 +95,7 @@ def inject_css() -> None:
 
         /* ---------- Results card ---------- */
         .results-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 0; gap:12px; }
-        .results-title{ display:flex; align-items:center; gap:8px; font-size:1rem; font-weight:700; color:var(--ink); margin:0; }
+        .results-title{ font-size:1rem; font-weight:700; color:var(--ink); margin:0; }
         .scan-complete{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; border:1px solid var(--border); font-size:.78rem; font-weight:600; color:var(--ink); }
         .summary{ color:var(--body); font-size:.94rem; line-height:1.55; margin:10px 0 0 0; }
         .summary b{ color:var(--ink); }
@@ -133,7 +131,7 @@ def inject_css() -> None:
 
         /* ---------- Footer ---------- */
         .footer{ border-top:1px solid var(--border); padding:20px 0; margin-top:24px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
-        .footer-info{ display:flex; align-items:center; gap:8px; font-size:.85rem; color:var(--muted); }
+        .footer-info{ font-size:.85rem; color:var(--muted); }
         .footer-tagline{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; font-weight:600; color:var(--ink); white-space:nowrap; }
 
         /* ---------- Widgets ---------- */
@@ -144,7 +142,7 @@ def inject_css() -> None:
         [data-baseweb="popover"] [role="listbox"],[data-baseweb="popover"] [role="option"],[data-baseweb="menu"] { background:#fff !important; color:var(--ink) !important; }
         [data-baseweb="popover"] [role="option"]:hover { background:#f1f5f9 !important; }
         .stTextInput label,.stSelectbox label{ color:var(--body) !important; font-family:'DM Mono',monospace; font-size:.72rem !important; font-weight:500; letter-spacing:.04em; margin-bottom:6px !important; display:block; }
-        .stButton > button,[data-testid="stFormSubmitButton"] > button { width:100% !important; height:48px !important; min-height:48px !important; margin-top:0 !important; background:var(--ink) !important; color:#fff !important; border:1px solid var(--ink) !important; border-radius:10px !important; font-family:'DM Mono',monospace; font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 16px; }
+        .stButton > button,[data-testid="stFormSubmitButton"] > button { width:100% !important; height:48px !important; min-height:48px !important; margin-top:0 !important; background:var(--ink) !important; color:#fff !important; border:1px solid var(--ink) !important; border-radius:10px !important; font-family:'DM Mono',monospace; font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; display:inline-flex; align-items:center; justify-content:center; padding:0 16px; }
         .stButton > button:hover,[data-testid="stFormSubmitButton"] > button:hover { background:#334155 !important; border-color:#334155 !important; }
         [data-testid="stForm"] [data-testid="InputInstructions"] { display:none !important; }
         [data-testid="stExpander"]{ border:none !important; margin-top:8px; }
@@ -179,9 +177,9 @@ st.markdown(
             <div class="hero-left">
                 <p class="subtitle">Audit and revoke dangerous smart contract approvals without ever connecting your wallet to a website.</p>
                 <div class="badges">
-                    <span class="badge"><span class="bi">\u2709</span>No wallet connect</span>
-                    <span class="badge"><span class="bi">\U0001F510</span>No private keys</span>
-                    <span class="badge"><span class="bi">\U0001F6E1</span>No transaction broadcast</span>
+                    <span class="badge">No wallet connect</span>
+                    <span class="badge">No private keys</span>
+                    <span class="badge">No transaction broadcast</span>
                 </div>
             </div>
             <div class="hero-panel">
@@ -203,7 +201,6 @@ with st.form("audit_form", border=False):
     st.markdown(
         """
         <div class="scan-head">
-            <div class="scan-icon">\U0001F50D</div>
             <div class="scan-title">Check a public wallet address</div>
             <a class="view-example" href="#">View example &rarr;</a>
         </div>
@@ -224,11 +221,11 @@ with st.form("audit_form", border=False):
     with col3:
         st.markdown('<div class="col-button">', unsafe_allow_html=True)
         st.markdown('<span class="button-label">Audit action</span>', unsafe_allow_html=True)
-        scan = st.form_submit_button("\U0001F50D Check approvals", use_container_width=True)
+        scan = st.form_submit_button("Check approvals", use_container_width=True)
         st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('<div class="advanced">', unsafe_allow_html=True)
-    with st.expander("\u2699 Advanced &middot; Use a custom RPC endpoint", expanded=False):
+    with st.expander("Advanced &middot; Use a custom RPC endpoint", expanded=False):
         custom_rpc = st.text_input("Custom RPC (optional)", placeholder="https://your-rpc.example", help="Used only for this request and never stored.")
     st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
@@ -252,7 +249,7 @@ if report:
         f"""
         <div class="card results-card fade-in">
             <div class="results-head">
-                <div class="results-title"><span>\U0001F4CA</span>Approval results</div>
+                <div class="results-title">Approval results</div>
                 <div class="scan-complete">SCAN COMPLETE</div>
             </div>
             <p class="summary">Scanned <b>{short_addr(wallet_address)}</b> on <b>{report['chain']}</b>. {len(report['risks'])} critical risk found.</p>
@@ -296,7 +293,7 @@ if report:
         st.markdown('</div>', unsafe_allow_html=True)
     with sel2:
         st.markdown('<div class="select-button">', unsafe_allow_html=True)
-        gen_qr = st.button("\U0001F5F7 Generate revocation QR", use_container_width=True)
+        gen_qr = st.button("Generate revocation QR", use_container_width=True)
         st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div></div>', unsafe_allow_html=True)
 
@@ -325,7 +322,7 @@ if report:
                         <p class="qr-desc">Scan this QR code with your mobile or hardware wallet to create and sign the revocation transaction offline. Your private key never leaves your device.</p>
                         <div class="qr-summary"><b>{qr_selected['chain']}</b> &middot; <b>{qr_selected['token_name']}</b> &middot; <b>{qr_selected['spender_name']}</b> &middot; Set allowance to zero</div>
                         <div class="qr-uri">{qr_uri}</div>
-                        <a class="copy-uri" href="#">\U0001F4CB Copy URI</a>
+                        <a class="copy-uri" href="#">Copy URI</a>
                     </div>
                 </div>
             </div>
@@ -337,7 +334,7 @@ if report:
 st.markdown(
     """
     <div class="footer">
-        <div class="footer-info"><span>\u2139</span>ColdRevoke is a security research tool. Always verify transaction details on your hardware wallet before signing.</div>
+        <div class="footer-info">ColdRevoke is a security research tool. Always verify transaction details on your hardware wallet before signing.</div>
         <div class="footer-tagline">ZERO TRUST, ZERO FRICTION.</div>
     </div>
     """,
