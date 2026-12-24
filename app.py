@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 
 import qrcode.constants
@@ -28,124 +29,126 @@ def png_bytes(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
+def short_addr(addr: str) -> str:
+    if not addr:
+        return ""
+    return f"{addr[:6]}…{addr[-4:]}"
+
+
 def inject_css() -> None:
     st.markdown(
         """
         <style>
         @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
-        :root { --canvas:#f6f7f9; --surface:#fff; --border:#e3e6ea; --ink:#0f172a; --muted:#64748b; --body:#475569; --safe:#0b8f6a; --danger:#c51616; --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06); --radius:16px; }
+        :root { --canvas:#f6f7f9; --surface:#fff; --border:#e3e6ea; --ink:#0f172a; --muted:#64748b; --body:#475569; --safe:#0b8f6a; --danger:#c51616; --radius:12px; }
         .stApp, [data-testid="stAppViewContainer"] { background:var(--canvas); color:var(--ink); font-family:Manrope,Arial,sans-serif; }
         [data-testid="stHeader"], [data-testid="stToolbar"] { background:transparent !important; }
-        .block-container { max-width:1200px; padding:0 32px 32px; margin:0 auto; }
-        @media(max-width:639px){ .block-container{ padding:0 20px 32px; } }
-
-        @keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
-        .fade-in { animation: fadeIn .7s ease-out both; }
+        .cr-wrap { max-width:1200px; margin:0 auto; padding:0 32px; }
+        @media(max-width:639px){ .cr-wrap{ padding:0 20px; } }
 
         /* ---------- Header ---------- */
-        .topbar { min-height:70px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); margin-bottom:40px; }
-        @media(max-width:639px){ .topbar{ margin-bottom:32px; } }
+        .topbar { min-height:70px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); margin-bottom:24px; }
         .wordmark { color:var(--ink); font-size:1.04rem; font-weight:800; letter-spacing:-.045em; text-decoration:none; }
         .wordmark b { display:inline-block; width:10px; height:10px; margin-right:9px; background:var(--ink); }
         .top-note { font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
 
-        /* ---------- Hero card ---------- */
-        .hero-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; margin-bottom:24px; }
-        .hero-grid { display:grid; }
-        @media(min-width:1024px){ .hero-grid{ grid-template-columns: 1fr 345px; } }
-        @media(max-width:1023px){ .hero-grid{ grid-template-columns: 1fr; } }
-        .hero-text { padding:44px 40px; }
-        .hero-text .eyebrow { margin:0 0 16px; font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
-        .hero-text h1 { color:var(--ink); font-size:clamp(2.45rem,5vw,3.1rem); font-weight:800; line-height:1.04; letter-spacing:-.02em; margin:0 0 20px 0; }
-        .hero-text p { color:var(--body); font-size:1.02rem; line-height:1.6; max-width:46ch; margin:0 0 28px 0; }
-        .badges { display:flex; flex-wrap:wrap; gap:8px; color:var(--muted); margin-top:0; }
-        .badges span::before { content:'•'; color:var(--safe); margin-right:.45rem; }
-        .hero-panel { padding:44px 28px 20px 28px; display:flex; flex-direction:column; justify-content:space-between; min-height:236px; }
-        @media(max-width:1023px){ .hero-panel{ min-height:236px; } }
-        @media(max-width:639px){
-          .hero-text{ padding:36px 24px; }
-          .hero-panel{ padding:36px 24px 20px 24px; }
-        }
-        .scanner-art { width:345px; height:280px; aspect-ratio:390/316; background:var(--canvas); border:1px solid var(--border); border-radius:12px; margin-left:auto; margin-right:0; flex-shrink:0; }
-        @media(max-width:1023px){ .scanner-art{ width:100%; max-width:345px; margin:0 auto; } }
-        .operating-model{ }
-        .aside-label,.section-label{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0; }
-        .aside-number { color:var(--ink); font-size:2.6rem; font-weight:800; line-height:1; letter-spacing:-.05em; margin:.35rem 0 .65rem 0; }
-        .aside-copy { color:var(--body); font-size:.84rem; line-height:1.55; margin:0 0 1rem 0; }
-        .stat-divider { border-top:1px solid var(--border); margin:2rem 0 1rem 0; }
+        /* ---------- Card base ---------- */
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px 32px; margin-bottom:24px; }
+        .card:last-child{ margin-bottom:0; }
 
-        /* ---------- Check approvals card ---------- */
-        .scan-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); margin-top:24px; margin-bottom:24px; }
-        @media(min-width:640px){ .scan-card{ padding:20px 28px 20px 28px; } }
-        @media(max-width:639px){ .scan-card{ padding:20px 20px 20px 20px; } }
-        .form-head { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:20px; }
-        @media(max-width:767px){ .form-head{ flex-direction:column; align-items:flex-start; gap:8px; } }
-        .form-icon { width:44px; height:44px; border-radius:10px; background:var(--canvas); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
-        .form-title-group { flex:1; min-width:0; }
-        .form-heading { color:var(--ink); font-size:1.08rem; font-weight:800; letter-spacing:-.025em; margin:0 0 4px 0; }
-        .form-copy { color:var(--body); font-size:.88rem; line-height:1.55; margin:0; }
-        .view-example { font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.04em; color:var(--ink); text-decoration:none; font-weight:500; white-space:nowrap; margin-left:auto; }
+        /* ---------- Hero ---------- */
+        .hero { background:var(--canvas); }
+        .hero-grid{ display:grid; gap:24px; }
+        @media(min-width:1024px){ .hero-grid{ grid-template-columns: 1fr 370px; } }
+        @media(max-width:1023px){ .hero-grid{ grid-template-columns: 1fr; } }
+        .hero-left .subtitle{ color:var(--body); font-size:1rem; line-height:1.5; margin:0 0 14px 0; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+        .badges{ display:flex; gap:12px; margin-top:8px; flex-wrap:wrap; }
+        .badge{ display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px; border-radius:8px; background:var(--surface); border:1px solid var(--border); font-size:.85rem; color:var(--ink); font-weight:500; }
+        .badge .bi{ font-size:1rem; }
+        .hero-panel{ padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+        .op-label{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 8px 0; }
+        .op-number{ color:var(--ink); font-size:48px; font-weight:800; line-height:1; letter-spacing:-.05em; margin:0 0 10px 0; }
+        .op-divider{ border-top:1px solid var(--border); margin:10px 0; }
+        .op-readonly{ margin:0 0 6px 0; font-weight:600; color:var(--ink); font-size:.88rem; }
+        .op-desc{ color:var(--body); font-size:.88rem; line-height:1.55; margin:0; }
+
+        /* ---------- Scan card ---------- */
+        .scan-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; }
+        .scan-icon{ width:44px; height:44px; border-radius:10px; background:var(--canvas); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+        .scan-title{ font-size:1.08rem; font-weight:800; color:var(--ink); letter-spacing:-.025em; margin:0; }
+        .view-example{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.04em; color:var(--ink); text-decoration:none; font-weight:500; white-space:nowrap; margin-left:auto; }
         @media(max-width:767px){ .view-example{ white-space:normal; margin-left:0; margin-top:8px; } }
-        .form-row { display:flex; gap:12px; padding:20px 0; align-items:stretch; }
+        .scan-sub{ color:var(--body); font-size:.88rem; line-height:1.55; margin:0 0 0 0; }
+        .form-row{ display:flex; gap:12px; padding:20px 0; align-items:stretch; }
         @media(min-width:768px){
-          .stColumn:nth-child(1){ flex:1 1 0; min-width:0; }
-          .stColumn:nth-child(2){ flex:0 0 218px; max-width:218px; }
-          .stColumn:nth-child(3){ flex:0 0 176px; max-width:176px; }
-          .stColumn + .stColumn{ margin-left:12px; }
+          .col-input{ flex:1 1 0; min-width:0; }
+          .col-dropdown{ flex:0 0 25%; max-width:25%; }
+          .col-button{ flex:0 0 20%; max-width:20%; }
+          .col-input + .col-dropdown, .col-dropdown + .col-button{ margin-left:12px; }
         }
         @media(max-width:767px){
-          .stColumn{ width:100%; flex:0 0 100%; }
-          .stColumn + .stColumn{ margin-left:0; margin-top:12px; }
+          .col-input,.col-dropdown,.col-button{ width:100%; flex:0 0 100%; }
+          .col-dropdown,.col-button{ margin-top:12px; margin-left:0; }
         }
         .stColumn > div{ width:100%; }
+
+        /* ---------- Advanced ---------- */
+        .advanced{ border-top:1px solid var(--border); padding-top:16px; margin-top:20px; }
+
+        /* ---------- Results card ---------- */
+        .results-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 0; gap:12px; }
+        .results-title{ display:flex; align-items:center; gap:8px; font-size:1rem; font-weight:700; color:var(--ink); margin:0; }
+        .scan-complete{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; border:1px solid var(--border); font-size:.78rem; font-weight:600; color:var(--ink); }
+        .summary{ color:var(--body); font-size:.94rem; line-height:1.55; margin:10px 0 0 0; }
+        .summary b{ color:var(--ink); }
+
+        table.audit{ width:100%; border-collapse:collapse; font-size:.9rem; margin-top:12px; }
+        table.audit th{ background:#f8fafc; color:var(--muted); font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; font-weight:600; padding:10px 8px; text-align:left; border-bottom:1px solid var(--border); }
+        table.audit td{ padding:10px 8px; border-bottom:1px solid var(--border); color:var(--ink); vertical-align:middle; }
+        table.audit tr:last-child td{ border-bottom:none; }
+        table.audit tr:hover td{ background:var(--canvas); }
+        .spender-name{ display:block; font-weight:600; color:var(--ink); font-size:.88rem; }
+        .spender-addr{ display:block; color:var(--muted); font-size:.78rem; font-family:'DM Mono',monospace; margin-top:2px; overflow-wrap:anywhere; }
+        .risk-pill{ display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:6px; font-size:.78rem; font-weight:600; }
+        .risk-unlimited{ background:rgba(197,22,22,.1); color:var(--danger); border:1px solid rgba(197,22,22,.2); }
+
+        .select-row{ margin-top:16px; }
+        .select-label{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 8px 0; display:block; }
+        .select-controls{ display:flex; gap:12px; align-items:stretch; }
+        @media(min-width:768px){ .select-dropdown{ flex:1; min-width:0; } .select-button{ flex:0 0 176px; max-width:176px; } }
+        @media(max-width:767px){ .select-controls{ flex-direction:column; } .select-dropdown,.select-button{ width:100%; } .select-button{ margin-top:12px; margin-left:0; }
+
+        /* ---------- QR card ---------- */
+        .qr-layout{ display:flex; gap:24px; align-items:center; }
+        @media(max-width:767px){ .qr-layout{ flex-direction:column; align-items:flex-start; } }
+        .qr-box{ width:224px; height:224px; border:1px solid var(--border); border-radius:10px; background:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; }
+        .qr-box img{ width:224px; height:224px; object-fit:contain; display:block; }
+        .qr-content{ flex:1; min-width:0; }
+        .qr-title{ font-size:1rem; font-weight:700; color:var(--ink); margin:0 0 8px 0; }
+        .qr-desc{ color:var(--body); font-size:.94rem; line-height:1.55; margin:0 0 10px 0; }
+        .qr-summary{ font-weight:600; color:var(--ink); font-size:.9rem; margin:0 0 10px 0; }
+        .qr-summary b{ color:var(--ink); }
+        .qr-uri{ background:#f8fafc; color:var(--ink); border-radius:10px; padding:16px; overflow-wrap:anywhere; word-break:break-all; font:.73rem/1.65 'DM Mono',monospace; margin:0 0 10px 0; }
+        .copy-uri{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.04em; color:var(--ink); text-decoration:none; font-weight:500; display:inline-flex; align-items:center; gap:6px; }
+
+        /* ---------- Footer ---------- */
+        .footer{ border-top:1px solid var(--border); padding:20px 0; margin-top:24px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .footer-info{ display:flex; align-items:center; gap:8px; font-size:.85rem; color:var(--muted); }
+        .footer-tagline{ font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; font-weight:600; color:var(--ink); white-space:nowrap; }
+
+        /* ---------- Widgets ---------- */
         .stTextInput input,.stSelectbox [data-baseweb="select"] > div { height:48px !important; min-height:48px !important; background:#fff !important; color:var(--ink) !important; border:1px solid #cbd5e1 !important; border-radius:10px !important; box-shadow:none !important; }
         .stTextInput input { font-family:'DM Mono',monospace; font-size:.82rem; }
         .stSelectbox [data-baseweb="select"] span { color:var(--ink) !important; }
         .stTextInput input:focus,.stSelectbox [data-baseweb="select"] > div:focus-within { border-color:var(--safe) !important; box-shadow:0 0 0 3px rgba(11,143,106,.15) !important; }
         [data-baseweb="popover"] [role="listbox"],[data-baseweb="popover"] [role="option"],[data-baseweb="menu"] { background:#fff !important; color:var(--ink) !important; }
         [data-baseweb="popover"] [role="option"]:hover { background:#f1f5f9 !important; }
-        .stTextInput label,.stSelectbox label,.button-label { color:var(--body) !important; font-family:'DM Mono',monospace; font-size:.72rem !important; font-weight:500; letter-spacing:.04em; margin-bottom:6px !important; display:block; }
-        .button-label { height:auto; margin-bottom:6px; }
-        .stButton > button,[data-testid="stFormSubmitButton"] > button { width:100% !important; height:48px !important; min-height:48px !important; margin-top:0 !important; background:var(--ink) !important; color:#fff !important; border:1px solid var(--ink) !important; border-radius:10px !important; font-family:'DM Mono',monospace; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; }
+        .stTextInput label,.stSelectbox label{ color:var(--body) !important; font-family:'DM Mono',monospace; font-size:.72rem !important; font-weight:500; letter-spacing:.04em; margin-bottom:6px !important; display:block; }
+        .stButton > button,[data-testid="stFormSubmitButton"] > button { width:100% !important; height:48px !important; min-height:48px !important; margin-top:0 !important; background:var(--ink) !important; color:#fff !important; border:1px solid var(--ink) !important; border-radius:10px !important; font-family:'DM Mono',monospace; font-size:.72rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 16px; }
         .stButton > button:hover,[data-testid="stFormSubmitButton"] > button:hover { background:#334155 !important; border-color:#334155 !important; }
         [data-testid="stForm"] [data-testid="InputInstructions"] { display:none !important; }
-
-        /* ---------- Advanced ---------- */
-        .advanced-options { border-top:1px solid var(--border); margin-top:24px; padding-top:12px; min-height:48px; color:var(--muted); font:.72rem 'DM Mono',monospace; letter-spacing:.08em; text-transform:uppercase; }
-
-        /* ---------- Sections ---------- */
-        .section { border-top:1px solid var(--border); margin-top:24px; padding-top:12px; }
-        .section-title { font-size:1.6rem; letter-spacing:-.05em; font-weight:800; margin:0; }
-
-        /* ---------- Results card ---------- */
-        .results-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); margin-top:24px; }
-        @media(min-width:640px){ .results-card{ padding:16px 28px 16px 28px; } }
-        @media(max-width:639px){ .results-card{ padding:16px 20px 16px 20px; } }
-        .results-head { display:flex; align-items:center; justify-content:space-between; padding:16px 0; gap:12px; }
-        .results-title { font-size:1.6rem; letter-spacing:-.05em; font-weight:800; color:var(--ink); margin:0; }
-        .status-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:20px; font-size:.78rem; font-weight:600; }
-        .status-safe { background:rgba(11,143,106,.1); color:var(--safe); border:1px solid rgba(11,143,106,.2); }
-        .status-danger { background:rgba(197,22,22,.1); color:var(--danger); border:1px solid rgba(197,22,22,.2); }
-        .empty-state { display:flex; align-items:center; gap:14px; margin:14px 0; }
-        .empty-icon { width:40px; height:40px; border-radius:10px; background:var(--canvas); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
-        .empty-text { color:var(--body); font-size:.94rem; line-height:1.55; margin:0; }
-        .metric { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px; min-height:124px; }
-        .metric .value { font-size:2rem; font-weight:800; letter-spacing:-.07em; }
-        .metric .label { color:var(--muted); font-size:.76rem; }
-
-        /* ---------- QR ---------- */
-        .qr-layout { display:flex; gap:20px; align-items:flex-start; }
-        @media(max-width:767px){ .qr-layout{ flex-direction:column; } }
-        .qr-shell { border:1px solid var(--border); border-radius:12px; background:#fff; box-shadow:var(--shadow); width:224px; height:224px; flex-shrink:0; display:flex; align-items:center; justify-content:center; padding:0; }
-        .qr-shell img{ width:224px; height:224px; object-fit:contain; display:block; }
-        .qr-caption { color:var(--muted); font-size:.85rem; margin-top:8px; }
-        .uri-block { flex:1; min-width:0; }
-        .uri { background:#f8fafc; color:var(--ink); border-radius:10px; padding:16px; overflow-wrap:anywhere; word-break:break-all; font:.73rem/1.65 'DM Mono',monospace; }
-
-        /* ---------- Misc ---------- */
-        .foot { border-top:1px solid var(--border); margin-top:48px; padding-top:24px; line-height:1.7; color:var(--muted); font-size:.85rem; }
-        [data-testid="stDataFrame"] { border:1px solid var(--border); border-radius:10px; overflow:hidden !important; }
-        .stAlert { border-radius:10px; }
+        [data-testid="stExpander"]{ border:none !important; margin-top:8px; }
+        [data-testid="stExpander"] > div[role="button"]{ width:100%; text-align:left; background:none !important; border:none !important; padding:0 !important; font-family:'DM Mono',monospace; font-size:.72rem; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; justify-content:space-between; gap:12px; }
         </style>
         """,
         unsafe_allow_html=True,
@@ -154,34 +157,39 @@ def inject_css() -> None:
 
 inject_css()
 st.session_state.setdefault("scan_result", None)
+st.session_state.setdefault("qr_uri", None)
+st.session_state.setdefault("qr_selected", None)
 
 # ---------- Header ----------
 st.markdown(
-    """<div class="topbar"><div class="wordmark"><b></b>COLDREVOKE</div><div class="top-note">Read-only approval auditor · v0.3</div></div>""",
+    """
+    <div class="topbar">
+        <a class="wordmark" href="#"><b></b>COLDREVOKE</a>
+        <div class="top-note">Read-only approval auditor &middot; v0.3</div>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
 
 # ---------- Hero card ----------
 st.markdown(
     """
-    <div class="hero-card fade-in">
+    <div class="card hero fade-in">
         <div class="hero-grid">
-            <div class="hero-text">
-                <div class="eyebrow">Wallet approval security, without a wallet connection</div>
-                <h1>Know what can move your assets.</h1>
-                <p>Audit selected public-token approvals, then create an unsigned revocation request for your hardware or mobile wallet to verify and sign independently.</p>
-                <div class="badges"><span>No wallet connect</span><span>No private keys</span><span>No transaction broadcast</span></div>
+            <div class="hero-left">
+                <p class="subtitle">Audit and revoke dangerous smart contract approvals without ever connecting your wallet to a website.</p>
+                <div class="badges">
+                    <span class="badge"><span class="bi">\u2709</span>No wallet connect</span>
+                    <span class="badge"><span class="bi">\U0001F510</span>No private keys</span>
+                    <span class="badge"><span class="bi">\U0001F6E1</span>No transaction broadcast</span>
+                </div>
             </div>
             <div class="hero-panel">
-                <div class="scanner-art" aria-hidden="true"></div>
-                <div class="operating-model">
-                    <div class="aside-label">Operating model</div>
-                    <div class="aside-number">0</div>
-                    <p class="aside-copy">Private keys handled by ColdRevoke.</p>
-                    <div class="stat-divider"></div>
-                    <div class="aside-label">Read-only</div>
-                    <p class="aside-copy" style="margin-top:.55rem">Public blockchain data in. Unsigned wallet request out.</p>
-                </div>
+                <div class="op-label">OPERATING MODEL</div>
+                <div class="op-number">0</div>
+                <div class="op-divider"></div>
+                <div class="op-readonly">Read-only</div>
+                <p class="op-desc">Public blockchain data in. Unsigned wallet request out.</p>
             </div>
         </div>
     </div>
@@ -189,35 +197,40 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# ---------- Check approvals card ----------
+# ---------- Scan card ----------
 with st.form("audit_form", border=False):
-    st.markdown('<div class="scan-card fade-in">', unsafe_allow_html=True)
+    st.markdown('<div class="card scan-card fade-in">', unsafe_allow_html=True)
     st.markdown(
         """
-        <div class="form-head">
-            <div class="form-icon">\U0001F50D</div>
-            <div class="form-title-group">
-                <p class="form-heading">Check a public wallet address</p>
-                <p class="form-copy">ColdRevoke only performs read-only RPC calls. A result covers the curated registry, not every historic approval on a wallet.</p>
-            </div>
-            <a class="view-example" href="#">View example</a>
+        <div class="scan-head">
+            <div class="scan-icon">\U0001F50D</div>
+            <div class="scan-title">Check a public wallet address</div>
+            <a class="view-example" href="#">View example &rarr;</a>
         </div>
+        <p class="scan-sub">ColdRevoke only performs read-only RPC calls. A result covers the curated registry, not every historic approval on a wallet.</p>
+        <div class="form-row">
         """,
         unsafe_allow_html=True,
     )
-    st.markdown('<div class="form-row">', unsafe_allow_html=True)
-    address_column, network_column, action_column = st.columns([5, 3, 2], gap="small")
-    with address_column:
-        wallet_address = st.text_input("Wallet address", placeholder="0x…")
-    with network_column:
-        chain_key = st.selectbox("Network", options=list(CHAINS), format_func=lambda key: CHAINS[key]["name"])
-    with action_column:
+    col1, col2, col3 = st.columns([55, 25, 20], gap="small")
+    with col1:
+        st.markdown('<div class="col-input">', unsafe_allow_html=True)
+        wallet_address = st.text_input("Wallet address", placeholder="0x…", label_visibility="collapsed")
+        st.markdown('</div>', unsafe_allow_html=True)
+    with col2:
+        st.markdown('<div class="col-dropdown">', unsafe_allow_html=True)
+        chain_key = st.selectbox("Network", options=list(CHAINS), format_func=lambda k: CHAINS[k]["name"], label_visibility="collapsed")
+        st.markdown('</div>', unsafe_allow_html=True)
+    with col3:
+        st.markdown('<div class="col-button">', unsafe_allow_html=True)
         st.markdown('<span class="button-label">Audit action</span>', unsafe_allow_html=True)
-        scan = st.form_submit_button("Check approvals", use_container_width=True)
+        scan = st.form_submit_button("\U0001F50D Check approvals", use_container_width=True)
+        st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
-    st.markdown('<div class="advanced-options">Advanced options</div>', unsafe_allow_html=True)
-    with st.expander("Advanced · use a custom RPC endpoint"):
+    st.markdown('<div class="advanced">', unsafe_allow_html=True)
+    with st.expander("\u2699 Advanced &middot; Use a custom RPC endpoint", expanded=False):
         custom_rpc = st.text_input("Custom RPC (optional)", placeholder="https://your-rpc.example", help="Used only for this request and never stored.")
+    st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
 
 if scan:
@@ -233,69 +246,100 @@ if scan:
 report = st.session_state.scan_result
 if report:
     score = compute_risk_score(report)
-    st.markdown('<section class="section"><div class="section-label">Audit result</div><h2 class="section-title">Approval exposure</h2></section>', unsafe_allow_html=True)
-    st.markdown('<div class="results-card fade-in">', unsafe_allow_html=True)
-    alert_class = "status-safe" if not report["risks"] else "status-danger"
-    badge_text = "No flagged approvals" if not report["risks"] else f"{len(report['risks'])} approval(s) need attention"
+
+    # ---------- Results card ----------
     st.markdown(
         f"""
-        <div class="results-head">
-            <div class="results-title">Approval exposure</div>
-            <div class="status-badge {alert_class}">{badge_text}</div>
-        </div>
+        <div class="card results-card fade-in">
+            <div class="results-head">
+                <div class="results-title"><span>\U0001F4CA</span>Approval results</div>
+                <div class="scan-complete">SCAN COMPLETE</div>
+            </div>
+            <p class="summary">Scanned <b>{short_addr(wallet_address)}</b> on <b>{report['chain']}</b>. {len(report['risks'])} critical risk found.</p>
         """,
         unsafe_allow_html=True,
     )
-    if not report["risks"]:
+
+    # Table
+    if report["rows"]:
+        rows_html = ""
+        for r in report["rows"]:
+            risk_cls = "risk-unlimited" if r["risk"] == "UNLIMITED" else ""
+            risk_label = r["risk"]
+            rows_html += (
+                f"<tr>"
+                f"<td>{r['token_name']}</td>"
+                f"<td><span class='spender-name'>{r['spender_name']}</span><span class='spender-addr'>{short_addr(r['spender_addr'])}</span></td>"
+                f"<td>{'&#8734;' if r['allowance'] == '\u221e' else r['allowance']}</td>"
+                f"<td><span class='risk-pill {risk_cls}'>{risk_label}</span></td>"
+                f"</tr>"
+            )
         st.markdown(
-            """
-            <div class="empty-state">
-                <div class="empty-icon">\u2705</div>
-                <p class="empty-text">This does not prove the wallet has no other approvals.</p>
-            </div>
+            f"""
+            <table class="audit">
+                <thead><tr><th>Token</th><th>Spender</th><th>Allowance</th><th>Risk level</th></tr></thead>
+                <tbody>{rows_html}</tbody>
+            </table>
             """,
             unsafe_allow_html=True,
         )
     else:
-        st.markdown(
-            f'<p class="empty-text" style="margin:14px 0 0 0;">Review every contract and operator before creating a revocation request.</p>',
-            unsafe_allow_html=True,
-        )
-    score_col, balance_col, gas_col = st.columns(3, gap="small")
-    score_col.markdown(f'<div class="metric"><div class="value">{score}<span style="font-size:1rem">/100</span></div><div class="label">Registry risk score</div></div>', unsafe_allow_html=True)
-    balance_col.markdown(f'<div class="metric"><div class="value">{(report["eth_balance"] or 0):.4f}</div><div class="label">{report["native_symbol"]} balance</div></div>', unsafe_allow_html=True)
-    gas_text = "—" if report["gas_gwei"] is None else f"{report['gas_gwei']:.1f}"
-    gas_col.markdown(f'<div class="metric"><div class="value">{gas_text}</div><div class="label">Current gas · gwei</div></div>', unsafe_allow_html=True)
+        st.info("No allowance data retrieved.")
 
-    st.markdown('<section class="section"><div class="section-label">Curated registry scan</div><h2 class="section-title">What was checked</h2></section>', unsafe_allow_html=True)
-    if report["rows"]:
-        import pandas as pd
-        frame = pd.DataFrame(report["rows"])[["id", "token", "spender", "allowance", "risk"]]
-        st.dataframe(frame, use_container_width=True, hide_index=True, column_config={"id": "#", "token": "Asset", "spender": "Spender / operator", "allowance": "Permission", "risk": "Status"})
-    else:
-        st.warning("No registry calls returned data. Try a different RPC endpoint.")
-    if report["errors"]:
-        st.caption(f"{len(report['errors'])} contract call(s) could not be completed; this audit is partial.")
+    # Select approval row
+    st.markdown('<div class="select-row"><span class="select-label">Select approval</span><div class="select-controls">', unsafe_allow_html=True)
+    sel1, sel2 = st.columns([4, 1], gap="small")
+    with sel1:
+        st.markdown('<div class="select-dropdown">', unsafe_allow_html=True)
+        options = {risk["id"]: f"{risk['token_name']} &rarr; {risk['spender_name']}" for risk in report["risks"]}
+        selected_id = st.selectbox("Flagged approval", options=list(options), format_func=lambda item: options[item], label_visibility="collapsed")
+        st.markdown('</div>', unsafe_allow_html=True)
+    with sel2:
+        st.markdown('<div class="select-button">', unsafe_allow_html=True)
+        gen_qr = st.button("\U0001F5F7 Generate revocation QR", use_container_width=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown('</div></div>', unsafe_allow_html=True)
 
-    if report["risks"]:
-        st.markdown('<section class="section"><div class="section-label">Air-gapped action</div><h2 class="section-title">Create a revocation request</h2></section>', unsafe_allow_html=True)
-        options = {risk["id"]: f"{risk['token_name']} → {risk['spender_name']} · {risk['risk']}" for risk in report["risks"]}
-        selected_id = st.selectbox("Flagged approval", options=list(options), format_func=lambda item: options[item])
-        selected = next(item for item in report["risks"] if item["id"] == selected_id)
-        uri = build_revoke_uri(selected)
-        image = qr_image(uri)
-        image_bytes = png_bytes(image)
-        st.markdown('<div class="qr-layout">', unsafe_allow_html=True)
-        st.markdown('<div class="qr-shell">', unsafe_allow_html=True)
-        st.image(image_bytes, caption="Unsigned EIP-681 revocation request", use_container_width=True)
-        st.download_button("Download QR · PNG", image_bytes, file_name=f"coldrevoke_{selected['token_name']}_revoke.png", mime="image/png", use_container_width=True)
-        st.markdown('</div>', unsafe_allow_html=True)
-        st.markdown('<div class="uri-block">', unsafe_allow_html=True)
-        st.markdown('<div class="section-label">Wallet-readable request</div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="uri">{uri}</div>', unsafe_allow_html=True)
-        st.markdown("Before signing, verify the chain, token contract, spender/operator, and the `0` or `false` value on the signing-device screen. ColdRevoke cannot sign or broadcast this request.")
-        st.markdown('</div>', unsafe_allow_html=True)
-        st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
 
-st.markdown('<div class="foot"><strong>Scope note.</strong> ColdRevoke reads a conservative contract registry through public RPCs. It does not index every approval event and cannot guarantee a complete wallet history. Never enter a seed phrase or private key; this app will never ask for one.</div>', unsafe_allow_html=True)
+    if gen_qr:
+        selected = next(item for item in report["risks"] if item["id"] == selected_id)
+        qr_uri = build_revoke_uri(selected)
+        st.session_state["qr_uri"] = qr_uri
+        st.session_state["qr_selected"] = selected
+
+    qr_uri = st.session_state.get("qr_uri")
+    qr_selected = st.session_state.get("qr_selected")
+    if qr_uri and qr_selected:
+        image = qr_image(qr_uri)
+        image_bytes = png_bytes(image)
+        b64 = base64.b64encode(image_bytes).decode()
+        # ---------- QR card ----------
+        st.markdown(
+            f"""
+            <div class="card qr-card fade-in">
+                <div class="qr-layout">
+                    <div class="qr-box"><img src="data:image/png;base64,{b64}" alt="QR"></div>
+                    <div class="qr-content">
+                        <div class="qr-title">Unsigned revocation request</div>
+                        <p class="qr-desc">Scan this QR code with your mobile or hardware wallet to create and sign the revocation transaction offline. Your private key never leaves your device.</p>
+                        <div class="qr-summary"><b>{qr_selected['chain']}</b> &middot; <b>{qr_selected['token_name']}</b> &middot; <b>{qr_selected['spender_name']}</b> &middot; Set allowance to zero</div>
+                        <div class="qr-uri">{qr_uri}</div>
+                        <a class="copy-uri" href="#">\U0001F4CB Copy URI</a>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+# ---------- Footer ----------
+st.markdown(
+    """
+    <div class="footer">
+        <div class="footer-info"><span>\u2139</span>ColdRevoke is a security research tool. Always verify transaction details on your hardware wallet before signing.</div>
+        <div class="footer-tagline">ZERO TRUST, ZERO FRICTION.</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
