@@ -1,69 +1,71 @@
 # ColdRevoke
 
-**Air-Gapped ERC-20 Token Allowance Scanner & Wallet Security Dashboard**
+**Air-gapped, read-only wallet approval auditing for EVM chains.**
 
-ColdRevoke is a privacy-focused, terminal-based CLI tool that scans Ethereum wallets for dangerous "Unlimited" token approvals and generates air-gapped QR codes to revoke them. 
+ColdRevoke never asks for a wallet connection, a signature, a private key, or a seed phrase. It reads public allowance data over JSON-RPC and renders an unsigned EIP-681 revocation request as a QR code. Your phone or hardware wallet signs and broadcasts independently.
 
-Unlike web-based tools that require users to connect their wallets to a third-party website, ColdRevoke never touches private keys. It constructs an EIP-681 compliant URI and renders it as a QR code directly in the terminal, allowing users to sign the revocation entirely offline using a hardware wallet or mobile app.
+## What it does
 
-## Why ColdRevoke
+- Audits a conservative, documented ERC-20 token/spender registry on Ethereum, Polygon, Arbitrum, Base, BNB Chain, and Avalanche.
+- Detects `uint256.max` ERC-20 allowances and configured ERC-721 `setApprovalForAll` operators.
+- Generates `approve(spender, 0)` and `setApprovalForAll(operator, false)` EIP-681 requests; it never broadcasts them.
+- Uses a public RPC failover list, with optional per-session custom RPC or `COLDREVOKE_RPC_<NETWORK>_<1..3>` environment variables.
+- Ships as a Streamlit dashboard, a Rich-powered CLI, and a Docker image for local hosting.
 
-- **Zero Trust:** Never connect a hardware wallet to a web interface.
-- **Zero Configuration:** Uses public RPC endpoints (Cloudflare). No API keys (Alchemy/Infura) required.
-- **Air-Gapped:** Generates EIP-681 QR codes directly in the terminal.
-- **Professional UI:** Clean, structured tables using the `rich` library.
+## Important scope boundary
 
-## Features
+An RPC `eth_call` cannot discover every contract a wallet has ever approved. ColdRevoke therefore checks the curated registry in [`coldrevoke_core.py`](coldrevoke_core.py), rather than claiming a complete wallet inventory. A full approval history requires indexing on-chain Approval events. Treat a clean result as “no risky approval found in this registry,” not “no approvals exist.”
 
-1. **Token Allowance Scanner:** Checks major stablecoins (USDT, USDC, DAI, WETH) against top DeFi routers (Uniswap V2/V3, 1inch, OpenSea) for unlimited allowances.
-2. **Air-Gapped Revocation:** Select a risky approval and generate a terminal QR code to revoke it instantly.
-3. **Balance Dashboard:** View current ETH and ERC-20 token holdings.
-4. **Gas Tracker:** Check current network gas fees to determine optimal transaction times.
+The built-in NFT operator registry currently includes BAYC and Pudgy Penguins on Ethereum; add verified collection addresses to `NFT_COLLECTIONS` to expand it. Permit2 and off-chain permit signatures are not a complete audit in this version.
 
-## Installation
+## Install and run
 
 ```bash
-# Clone the repository
 git clone https://github.com/Muhammed-Sakir-k/ColdRevoke.git
 cd ColdRevoke
-
-# Create a virtual environment (recommended)
-python3 -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+python -m venv venv
+# Windows: venv\Scripts\activate   |   macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-```
 
-## Usage
-
-Run the tool:
-```bash
+streamlit run app.py
+# or
 python coldrevoke.py
 ```
 
-**Workflow:**
-1. Enter the wallet address to audit.
-2. Select **Option 1** to scan for dangerous token approvals.
-3. If `UNLIMITED` risks are found, enter the row number (`#`) of the risk to revoke.
-4. Scan the generated ASCII QR code with a compatible mobile wallet (MetaMask Mobile, Keystone, Ledger Live, etc.) to sign the `approve(0)` transaction.
+For a local container:
 
-## Technical Implementation: The Air-Gap
+```bash
+docker build -t coldrevoke .
+docker run --rm -p 8501:8501 coldrevoke
+```
 
-When a risk is selected for revocation, ColdRevoke constructs an **EIP-681 URI**:
+## Safe revocation workflow
 
-`ethereum:<token_address>@1/approve?address=<spender_address>&uint256=0`
+1. Enter only a public EVM address.
+2. Review each flagged token, spender/operator, chain, and QR URI.
+3. Scan the QR using a wallet that supports EIP-681.
+4. On the wallet screen, confirm the contract, spender/operator, chain, and zero/false value before signing.
+5. Broadcast from the wallet. ColdRevoke does not see or submit the signed transaction.
 
-This URI is encoded into a QR code. When scanned by a compatible wallet, it pre-fills a transaction that sets the token allowance to `0`. The private key never leaves the signing device, and the transaction is broadcast directly from the user's wallet.
+## Security properties
 
-## Contributing
+- No private-key, mnemonic, WalletConnect, signing, or transaction-send APIs.
+- Reads are limited to `eth_call`, `eth_getBalance`, and `eth_gasPrice`.
+- The dashboard does not persist scan results; optional custom RPC values are used only for the current scan.
+- RPC providers can associate the queried public address with your IP address. Run locally with your own RPC for stronger privacy.
 
-Pull requests are welcome. If you find a bug or want to add support for additional chains or tokens, please open an issue.
+See [the threat model](docs/THREAT_MODEL.md) and [architecture notes](docs/ARCHITECTURE.md) before relying on the tool.
+
+## Test
+
+```bash
+python -m pytest -q
+```
 
 ## Disclaimer
 
-ColdRevoke is a security research and awareness tool. Always verify transaction details on the hardware wallet screen before signing. The author is not responsible for lost funds.
+Security software cannot replace verifying a transaction on the signing device. ColdRevoke is provided for research and awareness; use it at your own risk.
 
 ## License
 
-MIT License.
+MIT

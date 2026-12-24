@@ -1,7 +1,7 @@
 # Threat Model — ColdRevoke
 
 ## Scope
-ColdRevoke is a read-only, non-custodial token-allowance scanner that generates air-gapped EIP-681 QR codes for revoking ERC-20 approvals. This document outlines the security assumptions, trust boundaries, and known limitations of the tool.
+ColdRevoke is a read-only, non-custodial scanner of its curated ERC-20 and ERC-721-operator registry. It generates air-gapped EIP-681 QR codes for revocation. This document outlines the security assumptions, trust boundaries, and known limitations of the tool.
 
 ## Trust Boundaries
 
@@ -24,11 +24,12 @@ ColdRevoke is a read-only, non-custodial token-allowance scanner that generates 
 | User signs a malicious transaction instead of revocation | Medium | Wallet must display full transaction details pre-sign. Users must verify the spender/token/value before confirming. |
 | Phishing / look-alike ColdRevoke site | Low | Verify the GitHub source and Streamlit Community Cloud URL. No login/API keys means nothing to phish for credentials. |
 | Address leakage via RPC logs | Low | Only the public address is queried. No keys, no transactions, no balances beyond native/token holdings. |
-| Permit2 / signature-based approvals not detected | Medium | V1 focuses on on-chain allowances; Permit2 awareness is flagged as future work (V2+). |
+| Incomplete contract coverage | High | `eth_call` cannot discover historical approvals. A clean result only covers the curated registry; do not interpret it as a complete wallet audit. |
+| Permit2 / signature-based approvals not fully audited | Medium | Permit2 is included as a spender where deployed, but signature-based permissions and expirations require dedicated indexing. |
 
 ## Limitations
 - ColdRevoke cannot revoke approvals itself; it only produces the QR/URI for the user to sign.
-- The tool detects on-chain `allowance` and `setApprovalForAll` grants. Off-chain signatures (Permit2) are not fully audited in V1.
+- The tool checks on-chain `allowance` and `setApprovalForAll` only for configured assets, spenders, and NFT collections. It is not a chain-wide approval indexer.
 - Accuracy depends on the RPC node's data freshness. Recently granted/revoked allowances may not be immediately reflected.
 - EIP-681 support depends on the receiving wallet. Not all hardware wallets fully support EIP-681 URIs.
 
