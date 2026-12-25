@@ -606,14 +606,40 @@ hr { display: none; }
   letter-spacing: .06em; margin-top: 8px;
 }
 .banner {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px 16px; border-radius: 10px; margin-bottom: 18px;
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 16px 18px; border-radius: 12px; margin-bottom: 20px;
   font-size: .86rem; line-height: 1.5;
 }
-.banner svg { width: 16px; height: 16px; flex: none; }
-.banner.risk { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .6); color: #ffffff; }
+.banner svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.banner.risk { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .55); color: #ffffff; }
 .banner.ok { background: transparent; border: 1px solid var(--line-2); color: var(--muted); }
 .banner.warn { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .28); color: var(--text); }
+.banner-body { flex: 1; min-width: 0; }
+.banner-head {
+  font-family: var(--display); font-size: .98rem; font-weight: 600;
+  letter-spacing: -.015em; line-height: 1.35; color: var(--text);
+}
+.banner-sub {
+  margin-top: 4px; font-size: .84rem; color: var(--muted); line-height: 1.55;
+}
+.banner-sub b { color: var(--text); font-weight: 600; }
+.banner-counts {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+}
+.banner-count {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 5px 10px; border-radius: 7px;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .22);
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); white-space: nowrap;
+}
+.banner-count b { color: var(--text); font-size: .8rem; font-weight: 600; }
+.banner-count.zero { background: transparent; border-color: var(--line-2); color: var(--faint); }
+.banner-count.zero b { color: var(--muted); }
+.banner-tip {
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12);
+  font-size: .82rem; color: var(--muted);
+}
 
 .results-grid { display: grid; grid-template-columns: 1.55fr .8fr; gap: 22px; align-items: start; }
 
@@ -1085,17 +1111,28 @@ if report:
 
     if risks:
         banner_cls, banner_icon = "risk", ICON_ALERT
-        banner_txt = (
-            f"<b>{len(risks)} flagged approval{'s' if len(risks) != 1 else ''}</b> found on "
-            f"{esc(chain_display)} — {erc20_risks} unlimited ERC-20 allowance"
-            f"{'s' if erc20_risks != 1 else ''}, {nft_risks} NFT operator approval"
-            f"{'s' if nft_risks != 1 else ''}. Revoke what you no longer use."
+        n_flag = len(risks)
+        nft_zero = "zero" if nft_risks == 0 else ""
+        banner_html = (
+            f'<div class="banner-body">'
+            f'<div class="banner-head">{n_flag} flagged approval{"s" if n_flag != 1 else ""} found on {esc(chain_display)}</div>'
+            f'<div class="banner-sub">Unlimited token allowances still give a contract permission to move your funds. '
+            f'Revoke what you no longer use.</div>'
+            f'<div class="banner-counts">'
+            f'<span class="banner-count"><b>{erc20_risks}</b> unlimited ERC-20 allowance{"s" if erc20_risks != 1 else ""}</span>'
+            f'<span class="banner-count {nft_zero}"><b>{nft_risks}</b> NFT operator approval{"s" if nft_risks != 1 else ""}</span>'
+            f'</div>'
+            f'<div class="banner-tip">Pick a flagged approval below to build a QR code that sets it back to zero.</div>'
+            f'</div>'
         )
     else:
         banner_cls, banner_icon = "ok", ICON_CHECK
-        banner_txt = (
-            "No unlimited ERC-20 allowance or configured NFT-operator approval found in this "
-            "registry. This is not a complete wallet inventory."
+        banner_html = (
+            f'<div class="banner-body">'
+            f'<div class="banner-head">No flagged approvals found on {esc(chain_display)}</div>'
+            f'<div class="banner-sub">No unlimited ERC-20 allowance or configured NFT-operator approval was found in this '
+            f'registry. This is not a complete wallet inventory.</div>'
+            f'</div>'
         )
 
     meta_bits = [f"chain id {report.get('chain_id', CHAINS[report.get('chain_key', 'ethereum')]['chain_id'])}"]
@@ -1180,7 +1217,7 @@ if report:
     with st.container(border=True, key="audit_report"):
         st.markdown('<div class="card-title">Approval results</div>', unsafe_allow_html=True)
         st.markdown(
-            f'<div class="banner {banner_cls}" style="margin-bottom:0;">{banner_icon}<span>{banner_txt}</span></div>',
+            f'<div class="banner {banner_cls}">{banner_icon}{banner_html}</div>',
             unsafe_allow_html=True,
         )
         st.markdown(
