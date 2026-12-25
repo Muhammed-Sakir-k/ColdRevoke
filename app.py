@@ -850,13 +850,33 @@ hr { display: none; }
 
 /* ---------- Footer ---------- */
 .footer {
-  border-top: 1px solid var(--line); padding: 22px 2px 0; margin-top: 36px;
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 14px; flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding: 26px 2px 0; margin-top: 36px;
+}
+.footer-main {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
 }
 .footer-brand { font-family: var(--display); font-weight: 700; letter-spacing: .22em; font-size: .82rem; color: var(--text); }
-.footer-info { font-size: .78rem; color: var(--faint); line-height: 1.55; max-width: 460px; }
-.footer-tag { font-family: var(--mono); font-size: .64rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.footer-info { font-size: .78rem; color: var(--faint); line-height: 1.55; max-width: 460px; margin-top: 6px; }
+.footer-tag { font-family: var(--mono); font-size: .64rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.footer-author {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  flex-wrap: wrap; margin-top: 20px; padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.author-note { font-size: .78rem; color: var(--faint); line-height: 1.55; }
+.author-note b { color: var(--text); font-weight: 600; }
+.author-link {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--mono); font-size: .68rem; letter-spacing: .1em;
+  text-transform: uppercase; text-decoration: none !important;
+  color: var(--text) !important; border: 1px solid var(--line-2);
+  border-radius: 8px; padding: 8px 13px; background: var(--bg-2);
+  transition: border-color .15s ease, background .15s ease;
+}
+.author-link:hover { border-color: var(--text); background: var(--surface-2); }
+.author-link:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
+.author-link svg { width: 12px; height: 12px; }
 
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 .fade-in { animation: fadeUp .45s cubic-bezier(.2, .8, .2, 1) both; }
@@ -909,6 +929,11 @@ ICON_BAN = (
 ICON_POINT = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" '
     'stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
+)
+ICON_ARROW = (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/>'
+    '<path d="M8 7h9v9"/></svg>'
 )
 ICON_OFFLINE = (
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
@@ -1478,12 +1503,18 @@ st.markdown(
 st.markdown(
     f"""
     <footer class="footer">
-        <div>
-            <div class="footer-brand">COLDREVOKE</div>
-            <div class="footer-info">Read-only approval auditor. Private keys never leave your device.
-            A clean result means no risky approval in this registry — not that no approvals exist.</div>
+        <div class="footer-main">
+            <div>
+                <div class="footer-brand">COLDREVOKE</div>
+                <div class="footer-info">Read-only approval auditor. Private keys never leave your device.
+                A clean result means no risky approval in this registry — not that no approvals exist.</div>
+            </div>
+            <div class="footer-tag">Zero trust · Zero friction</div>
         </div>
-        <div class="footer-tag">Zero trust · Zero friction</div>
+        <div class="footer-author">
+            <div class="author-note">Designed &amp; built by <b>Muhammed Sakir</b></div>
+            <a class="author-link" href="https://muhammed-sakir-k.github.io/Portfolio/" target="_blank" rel="noopener noreferrer">View portfolio {ICON_ARROW}</a>
+        </div>
     </footer>
     """,
     unsafe_allow_html=True,
